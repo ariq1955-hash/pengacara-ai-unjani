@@ -1,3 +1,16 @@
+import sys, subprocess
+def _ensure(import_name, pip_name=None):
+    try:
+        __import__(import_name)
+    except ModuleNotFoundError:
+        subprocess.check_call([sys.executable, "-m", "pip", "install", pip_name or import_name])
+
+_ensure("openai")
+_ensure("dotenv", "python-dotenv")
+_ensure("fastapi")
+_ensure("pydantic")
+_ensure("uvicorn")
+
 import os
 import json
 import random
@@ -238,7 +251,6 @@ input{width:100%;background:#222;border:1px solid #444;color:#fff;padding:14px;b
 #dashboard{display:none}
 </style></head>
 <body>
-<!-- LAYAR LOGIN - MUNCUL DULUAN -->
 <div id="login-box">
   <div style="font-size:48px">🔒</div>
   <h1>Admin Login</h1>
@@ -248,8 +260,6 @@ input{width:100%;background:#222;border:1px solid #444;color:#fff;padding:14px;b
   <p id="login-error" style="color:#ef4444;display:none;margin-top:10px">❌ Password salah!</p>
   <p style="margin-top:12px"><a href="/app" style="color:#FFD700">← Balik ke Aplikasi</a></p>
 </div>
-
-<!-- DASHBOARD - BARU MUNCUL KALO PASSWORD BENER -->
 <div id="dashboard">
   <div style="display:flex;justify-content:space-between;align-items:center">
     <h1>📊 Dashboard Admin</h1>
@@ -266,11 +276,9 @@ input{width:100%;background:#222;border:1px solid #444;color:#fff;padding:14px;b
   <a href="/app" style="color:#FFD700;margin-left:10px">← Balik ke Aplikasi</a>
   <div id="list"></div>
 </div>
-
 <script>
 let ADMIN_KEY = localStorage.getItem('admin_key') || '';
 let timer = null;
-
 async function login(){
   const pw = document.getElementById('pw').value;
   if(!pw) return;
@@ -286,14 +294,12 @@ async function login(){
   load();
   timer = setInterval(load, 5000);
 }
-
 function logout(){
   localStorage.removeItem('admin_key');
   ADMIN_KEY = '';
   clearInterval(timer);
   location.reload();
 }
-
 async function load(){
   const r = await fetch('/api/orders', {headers:{'X-Admin-Key': ADMIN_KEY}});
   if(r.status===401){ logout(); return; }
@@ -322,7 +328,6 @@ async function tolak(kode){
   await fetch('/tolak-bayar/'+kode,{method:'POST', headers:{'X-Admin-Key': ADMIN_KEY}});
   load();
 }
-// Kalau udah pernah login, langsung coba masuk tanpa ketik password lagi
 if(ADMIN_KEY){
   fetch('/api/orders', {headers:{'X-Admin-Key': ADMIN_KEY}}).then(r=>{
     if(r.ok){
@@ -334,7 +339,7 @@ if(ADMIN_KEY){
 }
 </script></body></html>
     """
-import os
+
 if __name__ == "__main__":
     import uvicorn
     port = int(os.environ.get("PORT", 8000))
