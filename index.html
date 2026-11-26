@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pengacara-AI + Bikin Kontrak UMKM</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#0f0f0f;color:#fff;font-family:Inter,Arial,sans-serif;display:flex;height:100vh;height:100dvh;width:100vw;overflow:hidden;margin:0}
+#sidebar{width:260px;background:#171717;padding:16px;display:flex;flex-direction:column;gap:10px;border-right:1px solid #333;flex-shrink:0}
+#sidebar h2{color:#FFD700;font-size:18px}
+#sidebar button{background:#FFD700;color:#000;border:none;padding:10px;border-radius:10px;font-weight:700;cursor:pointer}
+#sidebar button:active{transform:scale(0.97)}
+#btn-chat-baru{position:relative;z-index:10}
+#history{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:8px}
+.hist-item{background:#222;border:1px solid #333;padding:10px;border-radius:10px;font-size:12px;cursor:pointer}
+.hist-item:hover{border-color:#FFD700}
+#main{flex:1;display:flex;flex-direction:column;min-height:0;min-width:0;max-width:none;width:auto}
+#header{background:#171717;padding:14px 20px;border-bottom:1px solid #333;display:flex;justify-content:space-between;align-items:center}
+#header b{color:#FFD700}
+#tabs{display:flex;gap:8px;padding:12px 20px;background:#171717;border-bottom:1px solid #333;flex-wrap:wrap}
+.tab{background:#222;border:1px solid #333;color:#fff;padding:8px 14px;border-radius:20px;cursor:pointer;font-size:13px}
+.tab.active{background:#FFD700;color:#000;font-weight:700}
+#chat{flex:1;overflow-y:auto;overflow-x:hidden;padding:20px 24px;display:flex;flex-direction:column;gap:16px;min-height:300px}
+.msg{max-width:85%;padding:14px 16px;border-radius:16px;line-height:1.7;white-space:pre-wrap;font-size:15px;word-wrap:break-word;overflow-wrap:break-word}
+.msg.user{align-self:flex-end;background:#FFD700;color:#000}
+.msg.ai{align-self:flex-start;background:#222;border:1px solid #333}
+.msg.ai h3{color:#FFD700;margin:12px 0 6px}
+#form-kontrak{display:none;background:#171717;margin:0 20px 10px;padding:16px;border-radius:16px;border:1px solid #FFD700;max-height:46vh;overflow-y:auto;flex-shrink:0}
+#form-kontrak h3{color:#FFD700;margin-bottom:4px}
+#form-kontrak p{font-size:12px;color:#aaa;margin-bottom:12px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.field label{display:block;font-size:11px;color:#FFD700;font-weight:700;margin-bottom:4px;letter-spacing:.3px}
+input,select,textarea{width:100%;background:#222;border:1px solid #444;color:#fff;padding:12px;border-radius:10px;font-size:14px}
+input:focus{border-color:#FFD700;outline:none}
+.btn-kontrak{background:#FFD700;color:#000;border:none;padding:14px;border-radius:10px;font-weight:800;cursor:pointer;width:100%;margin-top:10px;font-size:15px}
+.btn-print{background:#fff;color:#000;border:none;padding:12px;border-radius:10px;font-weight:700;cursor:pointer;width:100%;margin-top:8px}
+#input-area{display:flex;gap:10px;padding:16px 20px;background:#171717;border-top:1px solid #333}
+#input-area input{flex:1}
+#input-area button{background:#FFD700;border:none;padding:12px 20px;border-radius:10px;font-weight:700;cursor:pointer}
+#btn-buka-form{display:none;background:#222;color:#FFD700;border:1px solid #FFD700;padding:10px 16px;border-radius:10px;margin:10px 20px 0;cursor:pointer;font-weight:700}
+#print-bar{display:none;padding:10px 20px;background:#171717;border-bottom:1px solid #333}
+#print-area{display:none}
+#popup-bg{display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:999;align-items:center;justify-content:center;padding:20px;pointer-events:none}
+#popup-bg[style*="flex"]{pointer-events:auto}
+#popup-box{background:#171717;border:1px solid #FFD700;border-radius:16px;padding:24px;width:100%;max-width:380px;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.6);animation:pop .2s ease}
+@keyframes pop{from{transform:scale(.9);opacity:0}to{transform:scale(1);opacity:1}}
+@media(max-width:700px){#sidebar{display:none}.grid{grid-template-columns:1fr}#chat{padding:14px}.msg{max-width:95%}}
+@page{margin:18mm}
+@media print{
+  body{background:#fff!important;color:#000!important;display:block!important;height:auto!important;overflow:visible!important}
+  #sidebar,#header,#tabs,#form-kontrak,#input-area,#btn-buka-form,#print-bar,#chat,#popup-bg{display:none!important}
+  #main{display:block!important}
+  #print-area{display:block!important;font-family:"Times New Roman",Georgia,serif;font-size:13.5pt;line-height:1.7;color:#000;background:#fff;padding:0;white-space:pre-wrap;word-wrap:break-word}
+  #print-area h3{font-size:13.5pt;margin:16px 0 6px;text-transform:uppercase}
+  #print-area .kop{white-space:normal;text-align:center;border-bottom:2px solid #000;padding-bottom:10px;margin-bottom:18px}
+  #print-area .kop b{font-size:16pt}
+  #print-area .kop p{font-size:10pt;color:#333;margin:2px 0}
+  #print-area .ttd{white-space:normal;margin-top:45px;display:flex;justify-content:space-between}
+  #print-area .ttd div{text-align:center;width:45%}
+  #print-area .ttd .spasi{height:75px}
+  #print-area .footer{white-space:normal;font-size:9pt;color:#666;text-align:center;margin-top:30px;border-top:1px solid #ccc;padding-top:10px}
+}
+</style>
+</head>
+<body>
+<div id="sidebar">
+  <h2>⚖️ Pengacara-AI</h2>
+  <p style="font-size:12px;color:#aaa">FH Unjani • UMKM Cimahi/Bandung</p>
+  <button id="btn-chat-baru" onclick="chatBaru()">+ Chat Baru</button>
+  <div id="history"></div>
+  <p style="font-size:11px;color:#666">✅ Sesuai UU Cipta Kerja No.6/2023<br>✅ Tinggal print + materai Rp 10.000<br><br>💰 1 Dokumen Rp 25rb<br>📦 3 Dokumen Rp 50rb<br><br><a href="https://wa.me/6282119983310?text=Halo%20admin%20Pengacara-AI,%20saya%20sudah%20transfer" target="_blank" style="color:#25D366">💬 Chat Admin (WA)</a></p>
+</div>
+<div id="main">
+  <div id="header"><b>PENGACARA-AI FH UNJANI</b><span style="font-size:12px;color:#aaa">Online • Groq AI</span></div>
+  <div id="tabs">
+    <button class="tab active" onclick="setMode('chat',this)">💬 Tanya Hukum</button>
+    <button class="tab" onclick="setMode('PKWT',this)">📝 Kontrak Kerja</button>
+    <button class="tab" onclick="setMode('SEWA',this)">🏪 Sewa Ruko</button>
+    <button class="tab" onclick="setMode('NDA',this)">🤫 NDA</button>
+    <button class="tab" onclick="setMode('KERJASAMA',this)">🤝 Kerjasama UMKM</button>
+    <button class="tab" onclick="setMode('SOMASI',this)">⚠️ Somasi</button>
+  </div>
+  <div id="form-kontrak">
+    <div style="display:flex;justify-content:space-between;align-items:start">
+      <h3 id="judul-form">📝 Kontrak Kerja PKWT</h3>
+      <button onclick="sembunyikanForm()" style="background:#222;color:#fff;border:1px solid #444;border-radius:8px;padding:4px 10px;cursor:pointer">✕ Tutup</button>
+    </div>
+    <p id="desc-form">Preview GRATIS. Bayar Rp 25rb buat buka full + Download PDF.</p>
+    <div id="dynamic-form" class="grid"></div>
+    <label style="display:block;font-size:11px;color:#FFD700;font-weight:700;margin:10px 0 4px">CATATAN TAMBAHAN</label>
+    <textarea id="f_tambahan" rows="2" placeholder="Catatan tambahan (opsional)"></textarea>
+    <button class="btn-kontrak" onclick="buatKontrak()">✨ BUAT PREVIEW GRATIS</button>
+  </div>
+  <button id="btn-buka-form" onclick="tampilkanForm()">✏️ Ubah Data / Buat Dokumen Baru</button>
+  <div id="print-bar"><button class="btn-print" onclick="printDokumen()">🖨️ DOWNLOAD / PRINT DOKUMEN BERSIH (PDF)</button></div>
+  <div id="chat"></div>
+  <div id="print-area"></div>
+  <div id="input-area">
+    <input id="q" placeholder="Tanya hukum... ex: Jelaskan Pasal 338 KUHP" onkeypress="if(event.key==='Enter')kirim()">
+    <button onclick="kirim()">Kirim</button>
+  </div>
+</div>
+<script>
+let mode='chat', jenisKontrak='PKWT';
+let kodeBayar="", kontrakFull="";
+const chatEl=document.getElementById('chat');
+// FIX: samain sama sidebar - 6282119983310
+const WA_ADMIN = "6282119983310";
+const FORM_CONFIG = {
+  PKWT: { judul:'📝 Kontrak Kerja PKWT', desc:'Sesuai UU Cipta Kerja No.6/2023. Preview GRATIS.', fields:[
+    ['f_usaha','NAMA USAHA','ex: Kopi Sore Cimahi'],
+    ['f_pemilik','NAMA PEMILIK','ex: Ariq'],
+    ['f_alamat','ALAMAT USAHA','ex: Jl. Amir Mahmud No.10'],
+    ['f_pihak2','NAMA KARYAWAN','ex: Budi'],
+    ['f_jabatan','JABATAN','ex: Barista / Kasir'],
+    ['f_gaji','GAJI / BULAN','ex: 2500000'],
+    ['f_mulai','TANGGAL MULAI','date'],
+    ['f_lama','LAMA KONTRAK','ex: 12 Bulan']
+  ]},
+  SEWA: { judul:'🏪 Surat Sewa Ruko / Kios', desc:'Lengkap dengan deposit, denda, dan perawatan.', fields:[
+    ['f_usaha','NAMA PEMILIK RUKO','ex: Budi'],
+    ['f_pemilik','NO. KTP PEMILIK','ex: 3204...'],
+    ['f_alamat','ALAMAT RUKO','ex: Jl. Amir Mahmud No.10 Cimahi'],
+    ['f_pihak2','NAMA PENYEWA','ex: Ani'],
+    ['f_jabatan','LUAS & FASILITAS','ex: 4x6m, 2 lantai, ada WC'],
+    ['f_gaji','HARGA SEWA / BULAN','ex: 3000000'],
+    ['f_mulai','TANGGAL MULAI','date'],
+    ['f_lama','DEPOSIT + LAMA SEWA','ex: Deposit 5jt, 12 Bulan']
+  ]},
+  NDA: { judul:'🤫 NDA / Perjanjian Rahasia', desc:'Lindungi resep & data pelanggan lo.', fields:[
+    ['f_usaha','NAMA USAHA LO','ex: Kopi Sore'],
+    ['f_pemilik','NAMA PEMILIK','ex: Ariq'],
+    ['f_alamat','ALAMAT USAHA','ex: Jl. ...'],
+    ['f_pihak2','NAMA MITRA','ex: Budi'],
+    ['f_jabatan','INFO RAHASIA','ex: Resep, Harga Supplier'],
+    ['f_gaji','DENDA JIKA BOCOR','ex: 50000000'],
+    ['f_mulai','TANGGAL','date'],
+    ['f_lama','MASA BERLAKU','ex: 2 Tahun']
+  ]},
+  KERJASAMA: { judul:'🤝 Perjanjian Kerjasama UMKM', desc:'Bagi hasil, titip jual, reseller.', fields:[
+    ['f_usaha','NAMA USAHA LO','ex: Kopi Sore'],
+    ['f_pemilik','NAMA PEMILIK 1','ex: Ariq'],
+    ['f_alamat','ALAMAT USAHA','ex: Jl. ...'],
+    ['f_pihak2','NAMA MITRA','ex: Toko Roti Jaya'],
+    ['f_jabatan','BENTUK KERJASAMA','ex: Titip Jual / Bagi Hasil'],
+    ['f_gaji','BAGI HASIL','ex: 60% - 40% / Modal 10jt'],
+    ['f_mulai','TANGGAL MULAI','date'],
+    ['f_lama','LAMA KERJASAMA','ex: 12 Bulan']
+  ]},
+  SOMASI: { judul:'⚠️ Surat Somasi / Teguran', desc:'Teguran resmi sebelum ke pengadilan.', fields:[
+    ['f_usaha','NAMA PENGIRIM','ex: PT AWTeknology'],
+    ['f_pemilik','ALAMAT PENGIRIM','ex: Jl. Pandu No.7, Cimahi'],
+    ['f_pihak2','NAMA YANG DISOMASI','ex: PT Dirgantara'],
+    ['f_alamat','ALAMAT YANG DISOMASI','ex: Jl. ... Bandung'],
+    ['f_jabatan','POKOK MASALAH','ex: Belum bayar hutang'],
+    ['f_gaji','NOMINAL TAGIHAN','ex: 200000000'],
+    ['f_mulai','TANGGAL SURAT','date'],
+    ['f_lama','TENGGAT BAYAR','ex: 7x24 Jam / 3 Hari']
+  ]}
+};
+function showPopup(judul, isi, icon='✅'){
+  document.getElementById('popup-judul').innerText = judul;
+  document.getElementById('popup-isi').innerText = isi;
+  document.getElementById('popup-icon').innerText = icon;
+  document.getElementById('popup-bg').style.display='flex';
+}
+function tutupPopup(){ document.getElementById('popup-bg').style.display='none'; }
+function renderForm(){
+  const cfg = FORM_CONFIG[jenisKontrak];
+  document.getElementById('judul-form').innerText = cfg.judul;
+  document.getElementById('desc-form').innerText = cfg.desc;
+  const wrap = document.getElementById('dynamic-form');
+  wrap.innerHTML = cfg.fields.map(f => {
+    if(f[2]==='date') return `<div class="field"><label>${f[1]}</label><input id="${f[0]}" type="date"></div>`;
+    return `<div class="field"><label>${f[1]}</label><input id="${f[0]}" placeholder="${f[2]}"></div>`;
+  }).join('');
+}
+function sembunyikanForm(){
+  document.getElementById('form-kontrak').style.display='none';
+  if(mode==='kontrak') document.getElementById('btn-buka-form').style.display='block';
+}
+function tampilkanForm(){
+  document.getElementById('form-kontrak').style.display='block';
+  document.getElementById('btn-buka-form').style.display='none';
+}
+function setMode(m,el){
+  document.querySelectorAll('.tab').forEach(b=>b.classList.remove('active')); el.classList.add('active');
+  document.getElementById('print-bar').style.display='none';
+  if(m==='chat'){mode='chat'; document.getElementById('form-kontrak').style.display='none'; document.getElementById('btn-buka-form').style.display='none'; document.getElementById('input-area').style.display='flex';}
+  else{mode='kontrak'; jenisKontrak=m; document.getElementById('input-area').style.display='none'; document.getElementById('btn-buka-form').style.display='none'; document.getElementById('form-kontrak').style.display='block'; renderForm();}
+}
+function formatTeks(t){
+  return (t||'').replace(/### (.*)/g,'<h3>$1</h3>').replace(/\*\*(.*?)\*\*/g,'<b>$1</b>').replace(/\*(.*?)\*/g,'<i>$1</i>');
+}
+function tambahPesan(teks,siapa){
+  const d=document.createElement('div'); d.className='msg '+siapa;
+  if(siapa==='ai') d.innerHTML=formatTeks(teks); else d.innerText=teks;
+  chatEl.appendChild(d); chatEl.scrollTop=chatEl.scrollHeight; return d;
+}
+async function kirim(){
+  const q=document.getElementById('q'); if(!q.value.trim())return;
+  tambahPesan(q.value,'user'); const pertanyaan=q.value; q.value='';
+  const load=tambahPesan('⏳ Lagi mikir...','ai');
+  try{
+    const r=await fetch('/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pertanyaan})});
+    const j=await r.json(); load.innerHTML=formatTeks(j.jawaban);
+  }catch(e){load.innerText='Error: '+e}
+}
+async function buatKontrak(){
+  const data={jenis:jenisKontrak,
+    nama_usaha:document.getElementById('f_usaha').value||'-',
+    nama_pemilik:document.getElementById('f_pemilik').value||'-',
+    alamat_usaha:document.getElementById('f_alamat').value||'-',
+    nama_pihak2:document.getElementById('f_pihak2').value||'-',
+    jabatan:document.getElementById('f_jabatan').value||'-',
+    gaji:document.getElementById('f_gaji').value||'-',
+    tanggal_mulai:document.getElementById('f_mulai').value||'-',
+    lama_kontrak:document.getElementById('f_lama').value||'-',
+    tambahan:document.getElementById('f_tambahan').value||'-'};
+  if(data.nama_usaha==='-'||data.nama_pihak2==='-'){showPopup('Data Belum Lengkap','Isi dulu Nama Pengirim & Nama Yang Disomasi / Pihak 2 nya, Boss!','⚠️');return;}
+  tambahPesan(`Buatkan ${jenisKontrak} untuk ${data.nama_usaha} - ${data.nama_pihak2}`,'user');
+  sembunyikanForm();
+  const load=tambahPesan('⏳ Lagi bikin kontrak lo... bentar, lagi dicek pasalnya biar sah...','ai');
+  try{
+    const r=await fetch('/buat-kontrak',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
+    const j=await r.json(); kontrakFull=j.kontrak;
+    const preview=kontrakFull.slice(0,600)+"\n\n... [PREVIEW BERAKHIR] ...";
+    load.innerHTML=formatTeks(preview)+`
+    <div style="background:#FFD700;color:#000;padding:16px;border-radius:12px;margin-top:12px;text-align:center">
+      <b>🔒 KONTRAK LENGKAP TERKUNCI</b><br>
+      <span style="font-size:13px">Bayar Rp 25.000 sekali aja buat buka full + Download PDF</span><br>
+      <div style="display:flex;gap:8px;margin-top:10px;justify-content:center;flex-wrap:wrap">
+        <button onclick="bayar()" style="background:#000;color:#FFD700;border:none;padding:12px 20px;border-radius:10px;font-weight:800;cursor:pointer">💳 BAYAR Rp 25.000</button>
+        <button onclick="paket()" style="background:#fff;color:#000;border:none;padding:12px 16px;border-radius:10px;font-weight:700;cursor:pointer">📦 Paket 3 Dokumen Rp 50rb</button>
+      </div>
+    </div>`;
+    simpanHistory(jenisKontrak + ' - ' + data.nama_usaha + ' vs ' + data.nama_pihak2);
+  }catch(e){load.innerText='Error: '+e}
+}
+async function bayar(){
+  try{
+    const r=await fetch('/buat-order',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({jenis:jenisKontrak, nama_usaha:document.getElementById('f_usaha')?.value||'-'})});
+    const j=await r.json(); kodeBayar=j.kode;
+    const div=document.createElement('div'); div.className='msg ai';
+    div.innerHTML=`<b>💳 BAYAR Rp 25.000</b><br><br><b>1. Transfer ke:</b><br>BCA <b>5150321735</b> a.n. Farhan Ariq Fauzan A <button onclick="salinTeks('5150321735',this)" style="background:#FFD700;border:none;padding:4px 10px;border-radius:6px;font-weight:700;cursor:pointer;margin-left:6px">📋 Salin</button><br><br><b>2. Kode Bayar Lo:</b><br><span style="background:#FFD700;color:#000;padding:6px 14px;border-radius:6px;font-weight:800;font-size:20px;display:inline-block;margin:6px 0">${kodeBayar}</span> <button onclick="salinTeks('${kodeBayar}',this)" style="background:#fff;color:#000;border:none;padding:6px 12px;border-radius:6px;font-weight:700;cursor:pointer">📋 Salin Kode</button><br><span style="font-size:12px">Cantumkan kode ini di berita transfer!</span><br><br><b>3. Udah transfer?</b><br><input id="inputKode" placeholder="Masukin Kode Bayar lo" value="${kodeBayar}" style="margin:8px 0"><br><button onclick="cekBayar()" style="background:#FFD700;border:none;padding:12px;border-radius:10px;font-weight:800;cursor:pointer;width:100%">✅ CEK PEMBAYARAN</button><br><a href="https://wa.me/${WA_ADMIN}?text=${encodeURIComponent('Halo admin, saya sudah transfer 25rb. Kode bayar saya: '+kodeBayar+' ('+jenisKontrak+')')}" target="_blank" style="display:block;background:#25D366;color:#fff;text-align:center;padding:12px;border-radius:10px;font-weight:700;margin-top:8px;text-decoration:none">💬 Konfirmasi via WhatsApp</a><p style="font-size:11px;margin-top:8px;color:#aaa">Setelah transfer, klik CEK PEMBAYARAN atau WA admin biar langsung di-ACC.</p>`;
+    chatEl.appendChild(div); chatEl.scrollTop=chatEl.scrollHeight;
+  }catch(e){showPopup('Gagal Buat Order','Cek main.py lo udah ada /buat-order belum!','❌')}
+}
+function salinTeks(teks, btn){
+  navigator.clipboard.writeText(teks).then(()=>{
+    const lama = btn.innerText; btn.innerText='✅ Tersalin!';
+    setTimeout(()=>btn.innerText=lama, 1500);
+  });
+}
+async function cekBayar(){
+  const kode=(document.getElementById('inputKode').value||kodeBayar).toUpperCase().trim();
+  if(!kode){showPopup('Kode Kosong','Masukin dulu kode bayar lo!','⚠️');return;}
+  const r=await fetch(`/cek-bayar/${kode}`,{method:'POST'}); const j=await r.json();
+  if(j.status==='lunas'){
+    const d=document.createElement('div'); d.className='msg ai'; d.innerHTML='<b>✅ PEMBAYARAN BERHASIL!</b><br>Ini kontrak full lo.<br><br>'+formatTeks(kontrakFull);
+    chatEl.appendChild(d); chatEl.scrollTop=chatEl.scrollHeight;
+    document.getElementById('print-bar').style.display='block';
+    siapkanPrint();
+    showPopup('PEMBAYARAN BERHASIL!','LUNAS! Klik tombol PRINT DOKUMEN BERSIH di atas buat download PDF yang rapi!','🎉');
+  } else if(j.status==='tidak_ditemukan'){ showPopup('Kode Salah','Kode bayar tidak ditemukan. Cek lagi atau klik Salin Kode biar gak salah ketik.','❌'); }
+  else { showPopup('Belum Di-ACC Admin','Transfer lo udah masuk tapi belum di-ACC. Klik tombol WhatsApp di atas biar admin langsung ACC ya!','⏳'); }
+}
+function siapkanPrint(){
+  const isi = formatTeks(kontrakFull);
+  const judulPrint = jenisKontrak==='SOMASI' ? 'SURAT SOMASI / TEGURAN HUKUM' : 'PERJANJIAN ' + jenisKontrak;
+  const tgl = new Date().toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'});
+  document.getElementById('print-area').innerHTML = `
+    <div class="kop"><b>${judulPrint}</b><p>Pengacara-AI &bull; FH Unjani &bull; UMKM Cimahi / Bandung</p></div>
+    <div>${isi}</div>
+    <div class="ttd">
+      <div><p>Cimahi, ${tgl}</p><p><b>PIHAK PERTAMA / PENGIRIM</b></p><div class="spasi"></div><p>( ______________________ )</p><p style="font-size:10pt">Materai Rp 10.000</p></div>
+      <div><p>&nbsp;</p><p><b>PIHAK KEDUA / PENERIMA</b></p><div class="spasi"></div><p>( ______________________ )</p></div>
+    </div>
+    <div class="footer">Dokumen ini dibuat melalui Pengacara-AI FH Unjani. Pastikan telah ditempel materai Rp 10.000 dan ditandatangani kedua pihak agar sah.</div>
+  `;
+}
+function printDokumen(){
+  if(!kontrakFull){showPopup('Belum Ada Dokumen','Belum ada dokumen lunas, Boss! Buat & bayar dulu ya.','⚠️');return;}
+  siapkanPrint();
+  window.print();
+}
+function paket(){showPopup('Paket Hemat','📦 3 Dokumen = Rp 50.000 (Hemat 25rb)\n📦 1 Bulan Unlimited = Rp 99.000\n\nChat admin di WhatsApp buat aktifin ya!','📦');}
+function simpanHistory(teks){
+  let h = JSON.parse(localStorage.getItem('hist')||'[]');
+  h.unshift(teks); h = h.slice(0,10);
+  localStorage.setItem('hist', JSON.stringify(h));
+  tampilHistory();
+}
+function tampilHistory(){
+  let h = JSON.parse(localStorage.getItem('hist')||'[]');
+  document.getElementById('history').innerHTML = h.map(x=>`<div class="hist-item">${x}</div>`).join('') || '<p style="font-size:11px;color:#666">Belum ada riwayat.</p>';
+}
+// FIX CHAT BARU: cuma pake onclick doang, jangan dobel + jangan popup pas awal buka
+function chatBaru(diam=false){
+  document.getElementById('popup-bg').style.display='none';
+  chatEl.innerHTML='';
+  kontrakFull="";
+  kodeBayar="";
+  document.getElementById('print-bar').style.display='none';
+  document.getElementById('print-area').innerHTML='';
+  document.getElementById('form-kontrak').style.display='none';
+  document.getElementById('btn-buka-form').style.display='none';
+  document.getElementById('input-area').style.display='flex';
+  document.querySelectorAll('.tab').forEach(b=>b.classList.remove('active'));
+  document.querySelector('.tab').classList.add('active');
+  mode='chat';
+  tambahPesan('Halo! Gue Pengacara-AI FH Unjani. Mau tanya hukum atau bikin kontrak UMKM? Pilih tab di atas ya.','ai');
+  if(!diam){
+    if(navigator.vibrate) navigator.vibrate(30);
+    showPopup('Chat Baru Dibuka!','Chat lama udah dihapus. Silahkan tanya hukum / bikin kontrak baru ya!','💬');
+  }
+}
+chatBaru(true);
+renderForm();
+tampilHistory();
+</script>
+
+<!-- POPUP CANTIK GANTI ALERT -->
+<div id="popup-bg" onclick="if(event.target===this) tutupPopup()">
+  <div id="popup-box">
+    <div id="popup-icon" style="font-size:40px;margin-bottom:8px">✅</div>
+    <h3 id="popup-judul" style="color:#FFD700;margin-bottom:8px">Berhasil!</h3>
+    <p id="popup-isi" style="font-size:14px;line-height:1.6;color:#ddd;white-space:pre-line"></p>
+    <button onclick="tutupPopup()" style="background:#FFD700;color:#000;border:none;padding:12px 28px;border-radius:10px;font-weight:800;cursor:pointer;margin-top:16px;width:100%">OK, SIAP 👍</button>
+  </div>
+</div>
+</body>
+</html>

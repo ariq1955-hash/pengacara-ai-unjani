@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Admin - Pengacara AI</title>
+<style>
+*{box-sizing:border-box}body{background:#0f0f0f;color:#fff;font-family:Arial;padding:20px;max-width:900px;margin:auto}
+h1{color:#FFD700;margin-bottom:4px} p{color:#aaa;font-size:13px}
+.stat{display:flex;gap:10px;flex-wrap:wrap;margin:16px 0}
+.stat div{background:#171717;border:1px solid #FFD700;border-radius:12px;padding:14px 20px;flex:1;min-width:140px}
+.stat b{color:#FFD700;font-size:22px;display:block}
+.card{background:#171717;border:1px solid #333;border-radius:14px;padding:16px;margin:12px 0;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}
+.badge{padding:4px 10px;border-radius:20px;font-size:12px;font-weight:700}
+.pending{background:#FFD700;color:#000}.lunas{background:#22c55e;color:#000}.ditolak{background:#ef4444;color:#fff}
+button{border:none;padding:10px 18px;border-radius:10px;font-weight:800;cursor:pointer}
+.btn-acc{background:#22c55e;color:#000}.btn-tolak{background:#ef4444;color:#fff}.btn-refresh{background:#FFD700;color:#000}
+.btn-logout{background:#222;color:#fff;border:1px solid #444}
+small{color:#888}
+input{width:100%;background:#222;border:1px solid #444;color:#fff;padding:14px;border-radius:10px;font-size:16px;margin:10px 0}
+#login-box{max-width:380px;margin:80px auto;text-align:center;background:#171717;border:1px solid #FFD700;border-radius:16px;padding:28px}
+#dashboard{display:none}
+#popup{position:fixed;inset:0;background:rgba(0,0,0,.75);display:none;align-items:center;justify-content:center;z-index:999;padding:20px}
+#popup-box{background:#171717;border:1px solid #FFD700;border-radius:16px;padding:24px;max-width:360px;width:100%;text-align:center}
+</style></head>
+<body>
+
+<!-- LOGIN DULU - DASHBOARD KETUTUP -->
+<div id="login-box">
+  <div style="font-size:48px">🔒</div>
+  <h1>Admin Login</h1>
+  <p>Pengacara-AI FH Unjani<br>Hanya admin yang boleh masuk.</p>
+  <input id="pw" type="password" placeholder="Masukkan Password Admin" onkeypress="if(event.key==='Enter')login()">
+  <button class="btn-refresh" style="width:100%;padding:14px" onclick="login()">🔓 MASUK</button>
+  <p id="login-error" style="color:#ef4444;display:none;margin-top:10px">❌ Password salah!</p>
+  <p style="margin-top:12px"><a href="/app" style="color:#FFD700">← Balik ke Aplikasi</a></p>
+</div>
+
+<!-- DASHBOARD - BARU MUNCUL KALO PASSWORD BENER -->
+<div id="dashboard">
+  <div style="display:flex;justify-content:space-between;align-items:center">
+    <h1>📊 Dashboard Admin</h1>
+    <button class="btn-logout" onclick="logout()">🚪 Logout</button>
+  </div>
+  <p>Pengacara-AI FH Unjani • Cek mutasi BCA <b style="color:#fff">5150321735</b> dulu sebelum ACC! • Auto-refresh 5 detik</p>
+  <div class="stat">
+    <div><span>Total Order</span><b id="total">0</b></div>
+    <div><span>Pending</span><b id="pending">0</b></div>
+    <div><span>Lunas</span><b id="lunas">0</b></div>
+    <div><span>Omzet</span><b id="omzet">Rp 0</b></div>
+  </div>
+  <button class="btn-refresh" onclick="load()">🔄 Refresh Sekarang</button>
+  <a href="/app" style="color:#FFD700;margin-left:10px">← Balik ke Aplikasi</a>
+  <div id="list"></div>
+</div>
+
+<!-- POPUP CANTIK GANTI ALERT -->
+<div id="popup" onclick="if(event.target===this) tutupPopup()">
+  <div id="popup-box">
+    <div id="popup-icon" style="font-size:40px">✅</div>
+    <h3 id="popup-judul" style="color:#FFD700">Berhasil</h3>
+    <p id="popup-isi" style="color:#ddd;font-size:14px;line-height:1.6"></p>
+    <button class="btn-refresh" style="width:100%;margin-top:14px" onclick="tutupPopup()">OK, SIAP 👍</button>
+  </div>
+</div>
+
+<script>
+let ADMIN_KEY = localStorage.getItem('admin_key') || '';
+let timer = null;
+
+function showPopup(judul, isi, icon='✅'){
+  document.getElementById('popup-judul').innerText = judul;
+  document.getElementById('popup-isi').innerText = isi;
+  document.getElementById('popup-icon').innerText = icon;
+  document.getElementById('popup').style.display='flex';
+}
+function tutupPopup(){ document.getElementById('popup').style.display='none'; }
+
+async function login(){
+  const pw = document.getElementById('pw').value;
+  if(!pw) return;
+  const r = await fetch('/api/orders', {headers:{'X-Admin-Key': pw}});
+  if(r.status === 401){
+    document.getElementById('login-error').style.display='block';
+    return;
+  }
+  ADMIN_KEY = pw;
+  localStorage.setItem('admin_key', pw);
+  document.getElementById('login-box').style.display='none';
+  document.getElementById('dashboard').style.display='block';
+  load();
+  timer = setInterval(load, 5000);
+}
+
+function logout(){
+  localStorage.removeItem('admin_key');
+  ADMIN_KEY = '';
+  clearInterval(timer);
+  location.reload();
+}
+
+async function load(){
+  const r = await fetch('/api/orders', {headers:{'X-Admin-Key': ADMIN_KEY}});
+  if(r.status===401){ logout(); return; }
+  const data = await r.json();
+  const keys = Object.keys(data).reverse();
+  let p=0,l=0;
+  document.getElementById('total').innerText = keys.length;
+  document.getElementById('list').innerHTML = keys.map(k=>{
+    const o=data[k]; if(o.status==='lunas') l++; else if(o.status==='pending') p++;
+    const btn = o.status==='pending'
+      ? `<div style="display:flex;gap:8px"><button class="btn-acc" onclick="acc('${k}')">✅ ACC</button><button class="btn-tolak" onclick="tolak('${k}')">❌ Tolak</button></div>`
+      : `<span>${o.status==='lunas'?'✅ Sudah Lunas':'❌ Ditolak'}</span>`;
+    return `<div class="card"><div><b style="font-size:22px;color:#FFD700">${k}</b><br>${o.jenis} - ${o.usaha}<br><small>${o.waktu||''} ${o.acc_pada?('• ACC: '+o.acc_pada):''}</small><br><span class="badge ${o.status}">${o.status.toUpperCase()}</span></div>${btn}</div>`;
+  }).join('') || '<p>Belum ada order.</p>';
+  document.getElementById('pending').innerText=p;
+  document.getElementById('lunas').innerText=l;
+  document.getElementById('omzet').innerText='Rp '+(l*25000).toLocaleString('id-ID');
+}
+async function acc(kode){
+  if(!confirm('Yakin '+kode+' udah transfer 25rb? Cek mutasi BCA dulu!')) return;
+  await fetch('/acc-bayar/'+kode,{method:'POST', headers:{'X-Admin-Key': ADMIN_KEY}});
+  showPopup('Berhasil ACC!', kode+' dilunaskan! Suruh user klik CEK PEMBAYARAN lagi di HP-nya.', '🎉');
+  load();
+}
+async function tolak(kode){
+  if(!confirm('Tolak '+kode+'?')) return;
+  await fetch('/tolak-bayar/'+kode,{method:'POST', headers:{'X-Admin-Key': ADMIN_KEY}});
+  load();
+}
+
+// Kalo udah pernah login, langsung masuk tanpa ketik password lagi
+if(ADMIN_KEY){
+  fetch('/api/orders', {headers:{'X-Admin-Key': ADMIN_KEY}}).then(r=>{
+    if(r.ok){
+      document.getElementById('login-box').style.display='none';
+      document.getElementById('dashboard').style.display='block';
+      load(); timer = setInterval(load, 5000);
+    }
+  });
+}
+</script></body></html>
