@@ -1,4 +1,15 @@
 import sys, subprocess
+def _ensure(n, p=None):
+    try:
+        __import__(n)
+    except ModuleNotFoundError:
+        subprocess.check_call([sys.executable, "-m", "pip", "install", p or n])
+_ensure("openai")
+_ensure("dotenv", "python-dotenv")
+_ensure("fastapi")
+_ensure("pydantic")
+_ensure("uvicorn")
+import sys, subprocess
 def _ensure(import_name, pip_name=None):
     try:
         __import__(import_name)
